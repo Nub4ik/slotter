@@ -129,7 +129,7 @@ func cancel(t string) {
 		return
 	}
 
-	if slots[i].Client != "" {
+	if slots[i].Client == "" {
 		fmt.Printf("На %s никто не записан\n", t)
 		return
 	}
