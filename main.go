@@ -6,7 +6,8 @@ import (
 )
 
 type Slot struct {
-	Time string
+	Time   string
+	Client string
 }
 
 var slots []Slot
@@ -35,38 +36,14 @@ loop:
 			add(t)
 		case "list":
 			list()
+		case "book":
+			var t, client string
+			fmt.Scan(&t, &client)
+			book(t, client)
 		default:
 			fmt.Println("Нет такой команды: " + cmd)
 		}
 	}
-}
-
-func minutes(t string) int {
-	if len(t) != 5 || t[2] != ':' {
-		return -1
-	}
-
-	for i, c := range t {
-		if i != 2 && (c < '0' || c > '9') {
-			return -1
-		}
-	}
-
-	h, err := strconv.Atoi(t[:2])
-	if err != nil {
-		return -1
-	}
-
-	m, err := strconv.Atoi(t[3:])
-	if err != nil {
-		return -1
-	}
-
-	if h > 23 || m > 59 {
-		return -1
-	}
-
-	return h*60 + m
 }
 
 func add(t string) {
@@ -99,8 +76,57 @@ func list() {
 		return
 	}
 	for _, s := range slots {
-		fmt.Println(s.Time + " свободно")
+		if s.Client == "" {
+			fmt.Println(s.Time + " свободно")
+		} else {
+			fmt.Println(s.Time + " " + s.Client)
+		}
 	}
+}
+
+func book(t, client string) {
+	if !validTime(t) {
+		return
+	}
+	i := find(t)
+	if i == -1 {
+		fmt.Printf("Слота %s нет\n", t)
+		return
+	}
+	if slots[i].Client != "" {
+		fmt.Printf("Слот %s уже занят\n", t)
+		return
+	}
+	slots[i].Client = client
+	fmt.Printf("Записал на %s: %s\n", t, client)
+}
+
+func minutes(t string) int {
+	if len(t) != 5 || t[2] != ':' {
+		return -1
+	}
+
+	for i, c := range t {
+		if i != 2 && (c < '0' || c > '9') {
+			return -1
+		}
+	}
+
+	h, err := strconv.Atoi(t[:2])
+	if err != nil {
+		return -1
+	}
+
+	m, err := strconv.Atoi(t[3:])
+	if err != nil {
+		return -1
+	}
+
+	if h > 23 || m > 59 {
+		return -1
+	}
+
+	return h*60 + m
 }
 
 func validTime(t string) bool {
