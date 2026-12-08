@@ -19,7 +19,7 @@ func main() {
 	fmt.Scan(&name)
 
 	fmt.Printf("Привет, %s! Я Slotter, веду твое расписание\n", name)
-	fmt.Println("Команды: add, book, cancel, move, list, tree, exit")
+	fmt.Println("Команды: add, book, cancel, move, list, free, exit")
 
 loop:
 	for {
@@ -40,6 +40,12 @@ loop:
 			var t, client string
 			fmt.Scan(&t, &client)
 			book(t, client)
+		case "cancel":
+			var t string
+			fmt.Scan(&t)
+			cancel(t)
+		case "free":
+			free()
 		default:
 			fmt.Println("Нет такой команды: " + cmd)
 		}
@@ -99,6 +105,38 @@ func book(t, client string) {
 	}
 	slots[i].Client = client
 	fmt.Printf("Записал на %s: %s\n", t, client)
+}
+
+func cancel(t string) {
+	if !validTime(t) {
+		return
+	}
+	i := find(t)
+	if i == -1 {
+		fmt.Printf("Слота %s нет\n", t)
+		return
+	}
+	if slots[i].Client != "" {
+		fmt.Printf("На %s никто не записан\n", t)
+		return
+	}
+	client := slots[i].Client
+	slots[i].Client = ""
+	fmt.Printf("Отменил запись на %s: %s\n", t, client)
+}
+
+func free() {
+	if len(slots) == 0 {
+		fmt.Println("Слотов пока нет")
+		return
+	}
+	count := 0
+	for _, s := range slots {
+		if s.Client == "" {
+			count++
+		}
+	}
+	fmt.Printf("Свободно %d из %d\n", count, len(slots))
 }
 
 func minutes(t string) int {
