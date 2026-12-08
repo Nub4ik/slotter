@@ -46,6 +46,10 @@ loop:
 			cancel(t)
 		case "free":
 			free()
+		case "move":
+			var from, to string
+			fmt.Scan(&from, &to)
+			move(from, to)
 		default:
 			fmt.Println("Нет такой команды: " + cmd)
 		}
@@ -56,6 +60,7 @@ func add(t string) {
 	if !validTime(t) {
 		return
 	}
+
 	if find(t) != -1 {
 		fmt.Printf("Слот %s уже есть\n", t)
 		return
@@ -68,10 +73,12 @@ func add(t string) {
 			break
 		}
 	}
+
 	slots = append(slots, Slot{})
 	for j := len(slots) - 1; j > pos; j-- {
 		slots[j] = slots[j-1]
 	}
+
 	slots[pos] = Slot{Time: t}
 	fmt.Printf("Слот %s добавлен\n", t)
 }
@@ -81,6 +88,7 @@ func list() {
 		fmt.Println("Слотов пока нет")
 		return
 	}
+
 	for _, s := range slots {
 		if s.Client == "" {
 			fmt.Println(s.Time + " свободно")
@@ -94,15 +102,18 @@ func book(t, client string) {
 	if !validTime(t) {
 		return
 	}
+
 	i := find(t)
 	if i == -1 {
 		fmt.Printf("Слота %s нет\n", t)
 		return
 	}
+
 	if slots[i].Client != "" {
 		fmt.Printf("Слот %s уже занят\n", t)
 		return
 	}
+
 	slots[i].Client = client
 	fmt.Printf("Записал на %s: %s\n", t, client)
 }
@@ -111,15 +122,18 @@ func cancel(t string) {
 	if !validTime(t) {
 		return
 	}
+
 	i := find(t)
 	if i == -1 {
 		fmt.Printf("Слота %s нет\n", t)
 		return
 	}
+
 	if slots[i].Client != "" {
 		fmt.Printf("На %s никто не записан\n", t)
 		return
 	}
+
 	client := slots[i].Client
 	slots[i].Client = ""
 	fmt.Printf("Отменил запись на %s: %s\n", t, client)
@@ -130,13 +144,45 @@ func free() {
 		fmt.Println("Слотов пока нет")
 		return
 	}
+
 	count := 0
 	for _, s := range slots {
 		if s.Client == "" {
 			count++
 		}
 	}
+
 	fmt.Printf("Свободно %d из %d\n", count, len(slots))
+}
+
+func move(from, to string) {
+	if !validTime(from) || !validTime(to) {
+		return
+	}
+
+	indexSlotFrom := find(from)
+	if indexSlotFrom == -1 {
+		fmt.Printf("Слота %s нет\n", from)
+		return
+	}
+	if slots[indexSlotFrom].Client == "" {
+		fmt.Printf("На %s никто не записан\n", from)
+		return
+	}
+
+	indexSlotTo := find(to)
+	if indexSlotTo == -1 {
+		fmt.Printf("Слота %s нет\n", to)
+		return
+	}
+	if slots[indexSlotTo].Client != "" {
+		fmt.Printf("Слот %s уже занят\n", to)
+		return
+	}
+
+	slots[indexSlotTo].Client = slots[indexSlotFrom].Client
+	slots[indexSlotFrom].Client = ""
+	fmt.Printf("Перенес на %s: %s (было %s)\n", to, slots[indexSlotTo].Client, from)
 }
 
 func minutes(t string) int {
