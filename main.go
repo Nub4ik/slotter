@@ -34,7 +34,7 @@ func main() {
 	fmt.Scan(&name)
 
 	fmt.Printf("Привет, %s! Я Slotter, веду твое расписание\n", name)
-	fmt.Println("Команды: add, book, cancel, move, list, free, exit")
+	fmt.Println("Команды: add, book, cancel, move, list, free, next, exit")
 
 	s := schedule.New()
 	for {
@@ -100,6 +100,19 @@ func main() {
 				continue
 			}
 			fmt.Println("Свободно: " + strconv.Itoa(free) + " из " + strconv.Itoa(total))
+		case "next":
+			var t string
+			fmt.Scan(&t)
+			timeNext, err := s.Next(t)
+			if errors.Is(err, schedule.ErrNotFound) {
+				fmt.Printf("После %s свободных слотов нет\n", t)
+				continue
+			}
+			if err != nil {
+				report(err)
+				continue
+			}
+			fmt.Printf("Ближайший свободный: %s\n", timeNext)
 		default:
 			fmt.Println("Нет такой команды: " + cmd)
 		}

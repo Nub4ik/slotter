@@ -173,3 +173,18 @@ func (s *Schedule) Free() (int, int) {
 	}
 	return count, len(s.slots)
 }
+
+func (s *Schedule) Next(t string) (string, error) {
+	if err := checkTime(t); err != nil {
+		return "", err
+	}
+
+	pos, _ := s.search(t)
+	for _, sl := range s.slots[pos:] {
+		if sl.Client == "" {
+			return sl.Time, nil
+		}
+	}
+
+	return "", &TimeError{Time: t, Err: ErrNotFound}
+}
