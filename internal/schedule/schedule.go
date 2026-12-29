@@ -28,16 +28,23 @@ func (e *TimeError) Unwrap() error {
 }
 
 type Slot struct {
-	Time   string
-	Client string
+	Time   string `json:"time"`
+	Client string `json:"client,omitempty"`
 }
 
 type Schedule struct {
 	slots []Slot
+	store Storage
 }
 
-func New() *Schedule {
-	return &Schedule{}
+func New(store Storage) (*Schedule, error) {
+	slots, err := store.Load()
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &Schedule{slots: slots, store: store}, nil
 }
 
 func minutes(t string) int {
@@ -92,7 +99,7 @@ func (s *Schedule) Add(t string) error {
 	}
 
 	s.slots = slices.Insert(s.slots, pos, Slot{Time: t})
-	return nil
+	return s.store.Save(s.slots)
 }
 
 func (s *Schedule) Book(t, client string) error {
@@ -110,7 +117,7 @@ func (s *Schedule) Book(t, client string) error {
 	}
 
 	s.slots[pos].Client = client
-	return nil
+	return s.store.Save(s.slots)
 }
 
 func (s *Schedule) Cancel(t string) (string, error) {
@@ -128,7 +135,7 @@ func (s *Schedule) Cancel(t string) (string, error) {
 	}
 
 	s.slots[pos].Client = ""
-	return client, nil
+	return client, s.store.Save(s.slots)
 }
 
 func (s *Schedule) Move(from, to string) (string, error) {
@@ -157,7 +164,7 @@ func (s *Schedule) Move(from, to string) (string, error) {
 
 	s.slots[indexSlotTo].Client = s.slots[indexSlotFrom].Client
 	s.slots[indexSlotFrom].Client = ""
-	return s.slots[indexSlotTo].Client, nil
+	return s.slots[indexSlotTo].Client, s.store.Save(s.slots)
 }
 
 func (s *Schedule) List() []Slot {

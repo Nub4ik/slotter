@@ -28,6 +28,12 @@ func report(err error) {
 }
 
 func main() {
+	s, err := schedule.New(schedule.FileStorage{Path: "slots.json"})
+	if err != nil {
+		fmt.Println("Не смог открыть расписание:", err)
+		return
+	}
+
 	fmt.Println("Как тебя зовут?")
 
 	var name string
@@ -36,7 +42,6 @@ func main() {
 	fmt.Printf("Привет, %s! Я Slotter, веду твое расписание\n", name)
 	fmt.Println("Команды: add, book, cancel, move, list, free, next, exit")
 
-	s := schedule.New()
 	for {
 		var cmd string
 		fmt.Scan(&cmd)
