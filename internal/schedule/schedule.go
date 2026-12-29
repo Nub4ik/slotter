@@ -2,6 +2,7 @@ package schedule
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 )
 
@@ -74,13 +75,10 @@ func checkTime(t string) error {
 	return nil
 }
 
-func (s *Schedule) find(t string) int {
-	for i := range s.slots {
-		if s.slots[i].Time == t {
-			return i
-		}
-	}
-	return -1
+func (s *Schedule) search(t string) (int, bool) {
+	return slices.BinarySearchFunc(s.slots, t, func(sl Slot, time string) int {
+		return minutes(sl.Time) - minutes(time)
+	})
 }
 
 func (s *Schedule) Add(t string) error {
@@ -88,24 +86,12 @@ func (s *Schedule) Add(t string) error {
 		return err
 	}
 
-	if s.find(t) != -1 {
+	pos, found := s.search(t)
+	if found {
 		return &TimeError{Time: t, Err: ErrExists}
 	}
 
-	pos := len(s.slots)
-	for i := range s.slots {
-		if minutes(s.slots[i].Time) > minutes(t) {
-			pos = i
-			break
-		}
-	}
-
-	s.slots = append(s.slots, Slot{})
-	for j := len(s.slots) - 1; j > pos; j-- {
-		s.slots[j] = s.slots[j-1]
-	}
-
-	s.slots[pos] = Slot{Time: t}
+	s.slots = slices.Insert(s.slots, pos, Slot{Time: t})
 	return nil
 }
 
@@ -114,16 +100,16 @@ func (s *Schedule) Book(t, client string) error {
 		return err
 	}
 
-	i := s.find(t)
-	if i == -1 {
+	pos, found := s.search(t)
+	if !found {
 		return &TimeError{Time: t, Err: ErrNotFound}
 	}
 
-	if s.slots[i].Client != "" {
+	if s.slots[pos].Client != "" {
 		return &TimeError{Time: t, Err: ErrTaken}
 	}
 
-	s.slots[i].Client = client
+	s.slots[pos].Client = client
 	return nil
 }
 
@@ -132,16 +118,16 @@ func (s *Schedule) Cancel(t string) (string, error) {
 		return "", err
 	}
 
-	i := s.find(t)
-	if i == -1 {
+	pos, found := s.search(t)
+	if !found {
 		return "", &TimeError{Time: t, Err: ErrNotFound}
 	}
-	client := s.slots[i].Client
+	client := s.slots[pos].Client
 	if client == "" {
 		return "", &TimeError{Time: t, Err: ErrNoClient}
 	}
 
-	s.slots[i].Client = ""
+	s.slots[pos].Client = ""
 	return client, nil
 }
 
@@ -153,16 +139,16 @@ func (s *Schedule) Move(from, to string) (string, error) {
 		return "", err
 	}
 
-	indexSlotFrom := s.find(from)
-	if indexSlotFrom == -1 {
+	indexSlotFrom, found := s.search(from)
+	if !found {
 		return "", &TimeError{Time: from, Err: ErrNotFound}
 	}
 	if s.slots[indexSlotFrom].Client == "" {
 		return "", &TimeError{Time: from, Err: ErrNoClient}
 	}
 
-	indexSlotTo := s.find(to)
-	if indexSlotTo == -1 {
+	indexSlotTo, found := s.search(to)
+	if !found {
 		return "", &TimeError{Time: to, Err: ErrNotFound}
 	}
 	if s.slots[indexSlotTo].Client != "" {
