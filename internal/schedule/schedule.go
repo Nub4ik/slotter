@@ -195,3 +195,16 @@ func (s *Schedule) Next(t string) (string, error) {
 
 	return "", &TimeError{Time: t, Err: ErrNotFound}
 }
+
+func (s *Schedule) Upcoming(now, within int) []Slot {
+	var result []Slot
+
+	for _, slot := range s.slots {
+		left := minutes(slot.Time) - now
+		if slot.Client != "" && left > 0 && left <= within {
+			result = append(result, slot)
+		}
+	}
+
+	return result
+}
