@@ -43,3 +43,16 @@ func (f FileStorage) Save(slots []Slot) error {
 
 	return os.WriteFile(f.Path, data, 0o644)
 }
+
+type MemoryStorage struct {
+	slots []Slot
+}
+
+func (m *MemoryStorage) Load() ([]Slot, error) {
+	return m.slots, nil
+}
+
+func (m *MemoryStorage) Save(slots []Slot) error {
+	m.slots = slots
+	return nil
+}
