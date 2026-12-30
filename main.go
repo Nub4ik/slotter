@@ -28,29 +28,6 @@ func report(err error) {
 	fmt.Println("Ошибка:", err)
 }
 
-func remind(s *schedule.Schedule, remindChan chan struct{}) {
-	sent := map[string]bool{}
-	ticker := time.NewTicker(10 * time.Second)
-
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-remindChan:
-			return
-		case <-ticker.C:
-			now := time.Now()
-			for _, slot := range s.Upcoming(now.Hour()*60+now.Minute(), 30) {
-				key := slot.Time + "_" + slot.Client
-				if !sent[key] {
-					sent[key] = true
-					fmt.Printf("Напоминание: в %s придет %s\n", slot.Time, slot.Client)
-				}
-			}
-		}
-	}
-}
-
 func main() {
 	s, err := schedule.New(schedule.FileStorage{Path: "slots.json"})
 	if err != nil {
@@ -148,6 +125,29 @@ func main() {
 			fmt.Printf("Ближайший свободный: %s\n", timeNext)
 		default:
 			fmt.Println("Нет такой команды: " + cmd)
+		}
+	}
+}
+
+func remind(s *schedule.Schedule, remindChan chan struct{}) {
+	sent := map[string]bool{}
+	ticker := time.NewTicker(10 * time.Second)
+
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-remindChan:
+			return
+		case <-ticker.C:
+			now := time.Now()
+			for _, slot := range s.Upcoming(now.Hour()*60+now.Minute(), 30) {
+				key := slot.Time + "_" + slot.Client
+				if !sent[key] {
+					sent[key] = true
+					fmt.Printf("Напоминание: в %s придет %s\n", slot.Time, slot.Client)
+				}
+			}
 		}
 	}
 }
