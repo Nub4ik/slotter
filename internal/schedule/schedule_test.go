@@ -88,3 +88,39 @@ func TestConcurrentAdd(t *testing.T) {
 		t.Errorf("слотов %d, ждали 20", total)
 	}
 }
+
+func TestFill(t *testing.T) {
+	s, _ := New(&MemoryStorage{})
+	s.Add("10:00")
+	s.Book("10:00", "Анна")
+
+	if _, err := s.Fill("12:00", "09:00", "30"); !errors.Is(err, ErrBadRange) {
+		t.Errorf("начало должно быть раньше конца: %v", err)
+	}
+
+	if _, err := s.Fill("09:00", "12:00", "0"); !errors.Is(err, ErrBadStep) {
+		t.Errorf("неверный шаг: %v", err)
+	}
+
+	added, err := s.Fill("09:00", "11:00", "30")
+	if err != nil || added != 3 {
+		t.Fatalf("добавлено %d, ошибка %v; ждали 3, nil", added, err)
+	}
+
+	result := s.List()
+	expected := []string{"09:00", "09:30", "10:00", "10:30"}
+
+	if len(result) != len(expected) {
+		t.Fatalf("слотов %d, ждали %d", len(result), len(expected))
+	}
+
+	for i := range expected {
+		if result[i].Time != expected[i] {
+			t.Fatalf("слот %d = %s, ждали %s", i, result[i].Time, expected[i])
+		}
+	}
+
+	if result[2].Client != "Анна" {
+		t.Errorf("клиент в 10:00 = %q, ждали Анна", result[2].Client)
+	}
+}

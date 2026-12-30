@@ -41,7 +41,7 @@ func main() {
 	fmt.Scan(&name)
 
 	fmt.Printf("Привет, %s! Я Slotter, веду твое расписание\n", name)
-	fmt.Println("Команды: add, book, cancel, move, list, free, next, exit")
+	fmt.Println("Команды: add, book, cancel, move, list, free, next, fill, exit")
 
 	remindChan := make(chan struct{})
 	go remind(s, remindChan)
@@ -123,6 +123,23 @@ func main() {
 				continue
 			}
 			fmt.Printf("Ближайший свободный: %s\n", timeNext)
+		case "fill":
+			var from, to, step string
+			fmt.Scan(&from, &to, &step)
+
+			added, err := s.Fill(from, to, step)
+			if err != nil {
+				switch {
+				case errors.Is(err, schedule.ErrBadRange):
+					fmt.Println("Начало должно быть раньше конца")
+				case errors.Is(err, schedule.ErrBadStep):
+					fmt.Printf("Неверный шаг: %s\n", step)
+				default:
+					report(err)
+				}
+				continue
+			}
+			fmt.Printf("Добавлено слотов: %d\n", added)
 		default:
 			fmt.Println("Нет такой команды: " + cmd)
 		}

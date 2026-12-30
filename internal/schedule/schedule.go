@@ -2,6 +2,7 @@ package schedule
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"sync"
@@ -13,6 +14,8 @@ var (
 	ErrNotFound = errors.New("слота нет")
 	ErrNoClient = errors.New("никто не записан")
 	ErrTaken    = errors.New("слот уже занят")
+	ErrBadRange = errors.New("начало должно быть раньше конца")
+	ErrBadStep  = errors.New("неверный шаг")
 )
 
 type TimeError struct {
@@ -226,4 +229,44 @@ func (s *Schedule) Upcoming(now, within int) []Slot {
 	}
 
 	return result
+}
+
+func (s *Schedule) Fill(from, to, step string) (int, error) {
+	if err := checkTime(from); err != nil {
+		return 0, err
+	}
+
+	if err := checkTime(to); err != nil {
+		return 0, err
+	}
+
+	if minutes(from) >= minutes(to) {
+		return 0, &TimeError{Time: step, Err: ErrBadRange}
+	}
+
+	stepInt, err := strconv.Atoi(step)
+	if err != nil || stepInt <= 0 {
+		return 0, &TimeError{Time: step, Err: ErrBadStep}
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	addCnt := 0
+	for cur := minutes(from); cur < minutes(to); cur += stepInt {
+		t := fmt.Sprintf("%02d:%02d", cur/60, cur%60)
+		pos, found := s.search(t)
+		if !found {
+			s.slots = slices.Insert(s.slots, pos, Slot{Time: t})
+			addCnt++
+		}
+	}
+
+	if addCnt > 0 {
+		if err := s.store.Save(s.slots); err != nil {
+			return 0, err
+		}
+	}
+
+	return addCnt, nil
 }
